@@ -812,6 +812,9 @@ class CustomerController extends Controller
                 ], 404);
             }
 
+            $balanceBefore = (float) ($customer->total_credit ?? 0);
+            $balanceAfter = (float) $request->total_credit;
+
             DB::table('users')
                 ->where('id', $customerId)
                 ->update([
@@ -820,6 +823,15 @@ class CustomerController extends Controller
                     'sms_cost' => $request->sms_cost,
                     'updated_at' => now()
                 ]);
+
+            \App\Support\CreditUsageLogger::record(
+                (int) $customerId,
+                'manual_topup',
+                $balanceAfter - $balanceBefore,
+                $balanceBefore,
+                $balanceAfter,
+                ['reason' => 'add_package_plan']
+            );
 
             return response()->json([
                 'success' => true,
@@ -860,6 +872,9 @@ class CustomerController extends Controller
                 ], 404);
             }
 
+            $balanceBefore = (float) ($customer->total_credit ?? 0);
+            $balanceAfter = (float) $request->total_credit;
+
             DB::table('users')
                 ->where('id', $customerId)
                 ->update([
@@ -868,6 +883,15 @@ class CustomerController extends Controller
                     'sms_cost' => $request->sms_cost,
                     'updated_at' => now()
                 ]);
+
+            \App\Support\CreditUsageLogger::record(
+                (int) $customerId,
+                'manual_set',
+                $balanceAfter - $balanceBefore,
+                $balanceBefore,
+                $balanceAfter,
+                ['reason' => 'update_package_plan']
+            );
 
             return response()->json([
                 'success' => true,

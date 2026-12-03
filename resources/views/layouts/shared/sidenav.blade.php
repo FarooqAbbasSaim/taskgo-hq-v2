@@ -116,6 +116,15 @@
             </li>
             @endif
 
+            @if(config('features.credit_usage_log'))
+            <li class="side-nav-item">
+                <a href="{{ route('admin.credit-usage-logs') }}" class="side-nav-link">
+                    <span class="menu-icon"><i data-lucide="coins"></i></span>
+                    <span class="menu-text">Credit Usage</span>
+                </a>
+            </li>
+            @endif
+
             @if(config('features.support_view_sessions_log'))
             <li class="side-nav-item">
                 <a href="{{ route('admin.support-view-sessions') }}" class="side-nav-link">

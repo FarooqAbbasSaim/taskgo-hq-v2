@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\SystemSettingsController;
 use App\Http\Controllers\Admin\CorporateRegistrationsController;
 use App\Http\Controllers\Admin\DisposableEmailAuditLogsController;
 use App\Http\Controllers\Admin\CrmAuthEventsController;
+use App\Http\Controllers\Admin\CreditUsageLogsController;
 use App\Http\Controllers\Admin\PatientAuthEventsController;
 use App\Http\Controllers\Admin\PlatformInsightsController;
 use App\Http\Controllers\Admin\CcsFormTemplatesController;
@@ -320,6 +321,9 @@ Route::middleware(['auth:hq'])->prefix('admin')->group(function () {
 
     Route::get('/crm-auth-events', [CrmAuthEventsController::class, 'index'])
         ->name('admin.crm-auth-events');
+
+    Route::get('/credit-usage-logs', [CreditUsageLogsController::class, 'index'])
+        ->name('admin.credit-usage-logs');
 
     Route::get('/support-view-sessions', [SupportViewSessionsController::class, 'index'])
         ->name('admin.support-view-sessions');

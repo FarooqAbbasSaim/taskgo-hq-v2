@@ -12,5 +12,6 @@ return [
     'customer_mvp' => env('HQ_CUSTOMER_MVP_ENABLED', false),
     'rx_user_hard_delete' => env('HQ_RX_USER_HARD_DELETE_ENABLED', false),
     'ccs_form_templates' => env('HQ_CCS_FORM_TEMPLATES_ENABLED', false),
+    'credit_usage_log' => env('HQ_CREDIT_USAGE_LOG_ENABLED', false),
 ];
 

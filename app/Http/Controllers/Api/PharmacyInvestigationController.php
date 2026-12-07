@@ -320,11 +320,33 @@ class PharmacyInvestigationController extends Controller
                 ->groupBy('user_id');
         }
 
+        $userRolesByUser = collect();
+        if (Schema::hasTable('user_roles') && $staffUsers->isNotEmpty()) {
+            $userRolesByUser = DB::table('user_roles')
+                ->select('user_id', 'user_type', 'is_primary')
+                ->whereIn('user_id', $staffUsers->pluck('id'))
+                ->orderByDesc('is_primary')
+                ->orderBy('user_type')
+                ->get()
+                ->groupBy('user_id');
+        }
+
         $multiPharmacyTypes = ['dispensary', 'fos', 'locum_pharmacist'];
 
-        $formatted = $staffUsers->map(function ($user) use ($pharmacyIds, $pharmacyNameMap, $reliefAssignments, $staffPharmacyAssignments, $multiPharmacyTypes) {
-            $role = $this->formatUserRole($user->user_type);
-            $isAdmin = $user->user_type === 'admin';
+        $formatted = $staffUsers->map(function ($user) use ($pharmacyIds, $pharmacyNameMap, $reliefAssignments, $staffPharmacyAssignments, $userRolesByUser, $multiPharmacyTypes) {
+            $roleTypes = $userRolesByUser->get($user->id, collect())
+                ->pluck('user_type')
+                ->filter()
+                ->unique()
+                ->values()
+                ->all();
+            if ($roleTypes === [] && ! empty($user->user_type)) {
+                $roleTypes = [$user->user_type];
+            }
+            $role = collect($roleTypes)
+                ->map(fn ($type) => $this->formatUserRole($type))
+                ->implode(', ');
+            $isAdmin = in_array('admin', $roleTypes, true) || $user->user_type === 'admin';
             $assignedPharmacyIds = [];
             $pharmacyNames = [];
             $pharmaciesDisplay = 'Not Assigned';
@@ -335,7 +357,7 @@ class PharmacyInvestigationController extends Controller
                 $assignedPharmacyIds = $pharmacyIds;
                 $pharmacyNames = ['All'];
                 $pharmaciesDisplay = 'All';
-            } elseif ($user->user_type === 'relief_pharmacist') {
+            } elseif ($user->user_type === 'relief_pharmacist' || in_array('relief_pharmacist', $roleTypes, true)) {
                 $relief = \App\Support\StaffPharmacyAssignment::forReliefPharmacist(
                     $reliefAssignments->get($user->id, []),
                     $pharmacyIds,
@@ -369,6 +391,7 @@ class PharmacyInvestigationController extends Controller
                 'phone' => $user->phone,
                 'role' => $role,
                 'user_type' => $user->user_type,
+                'user_types' => $roleTypes,
                 'status' => $user->status,
                 'is_admin' => $isAdmin,
                 'pharmacy_ids' => $assignedPharmacyIds,

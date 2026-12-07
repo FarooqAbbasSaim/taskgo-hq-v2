@@ -219,7 +219,7 @@ class CustomerController extends Controller
                     'email' => $customer->email,
                     'phone' => $customer->phone,
                     'pharmacy_name' => $customer->pharmacy_name,
-                    'credits' => $customer->total_credit ?? 0,
+                    'credits' => $this->formatCredits($customer->total_credit),
                     'openai_cost' => $customer->openai_cost ?? 0,
                     'sms_cost' => $customer->sms_cost ?? 0,
                     'subscription_status' => $customer->subscription_status ?? 'N/A',
@@ -291,7 +291,7 @@ class CustomerController extends Controller
                     'email' => $customer->email,
                     'phone' => $customer->phone,
                     'pharmacy_name' => $customer->pharmacy_name,
-                    'credits' => $customer->total_credit ?? 0,
+                    'credits' => $this->formatCredits($customer->total_credit),
                     'openai_cost' => $customer->openai_cost ?? 0,
                     'sms_cost' => $customer->sms_cost ?? 0,
                     'subscription_status' => $customer->subscription_status ?? 'N/A',
@@ -363,7 +363,7 @@ class CustomerController extends Controller
                     'email' => $customer->email,
                     'phone' => $customer->phone,
                     'pharmacy_name' => $customer->pharmacy_name,
-                    'credits' => $customer->total_credit ?? 0,
+                    'credits' => $this->formatCredits($customer->total_credit),
                     'openai_cost' => $customer->openai_cost ?? 0,
                     'sms_cost' => $customer->sms_cost ?? 0,
                     'subscription_status' => $customer->subscription_status ?? 'N/A',
@@ -433,7 +433,7 @@ class CustomerController extends Controller
                     'email' => $customer->email,
                     'phone' => $customer->phone,
                     'pharmacy_name' => $customer->pharmacy_name,
-                    'credits' => $customer->total_credit ?? 0,
+                    'credits' => $this->formatCredits($customer->total_credit),
                     'openai_cost' => $customer->openai_cost ?? 0,
                     'sms_cost' => $customer->sms_cost ?? 0,
                     'subscription_status' => $customer->subscription_status ?? 'N/A',
@@ -639,11 +639,33 @@ class CustomerController extends Controller
                     ->groupBy('user_id');
             }
 
+            $userRolesByUser = collect();
+            if (Schema::hasTable('user_roles') && $staffUsers->isNotEmpty()) {
+                $userRolesByUser = DB::table('user_roles')
+                    ->select('user_id', 'user_type', 'is_primary')
+                    ->whereIn('user_id', $staffUsers->pluck('id'))
+                    ->orderByDesc('is_primary')
+                    ->orderBy('user_type')
+                    ->get()
+                    ->groupBy('user_id');
+            }
+
             $multiPharmacyTypes = ['dispensary', 'fos', 'locum_pharmacist'];
 
-            $formattedStaff = $staffUsers->map(function ($user) use ($customer, $pharmacyIds, $pharmacyNameMap, $reliefAssignments, $staffPharmacyAssignments, $multiPharmacyTypes) {
-                $role = $this->formatUserRole($user->user_type);
-                $isAdmin = $user->user_type === 'admin';
+            $formattedStaff = $staffUsers->map(function ($user) use ($customer, $pharmacyIds, $pharmacyNameMap, $reliefAssignments, $staffPharmacyAssignments, $userRolesByUser, $multiPharmacyTypes) {
+                $roleTypes = $userRolesByUser->get($user->id, collect())
+                    ->pluck('user_type')
+                    ->filter()
+                    ->unique()
+                    ->values()
+                    ->all();
+                if ($roleTypes === [] && ! empty($user->user_type)) {
+                    $roleTypes = [$user->user_type];
+                }
+                $role = collect($roleTypes)
+                    ->map(fn ($type) => $this->formatUserRole($type))
+                    ->implode(', ');
+                $isAdmin = in_array('admin', $roleTypes, true) || $user->user_type === 'admin';
                 $assignedPharmacyIds = [];
                 $pharmacyNames = [];
                 $pharmaciesDisplay = 'Not Assigned';
@@ -686,6 +708,7 @@ class CustomerController extends Controller
                     'email' => $user->email,
                     'role' => $role,
                     'user_type' => $user->user_type,
+                    'user_types' => $roleTypes,
                     'status' => $user->status,
                     'is_admin' => $isAdmin,
                     'is_super_admin' => (int) $user->id === (int) $customer->id,
@@ -706,7 +729,7 @@ class CustomerController extends Controller
                 'email' => $customer->email,
                 'phone' => $customer->phone,
                 'pharmacy_name' => $customer->pharmacy_name,
-                'credits' => $customer->total_credit ?? 0,
+                'credits' => $this->formatCredits($customer->total_credit),
                 'openai_cost' => $customer->openai_cost ?? 0,
                 'sms_cost' => $customer->sms_cost ?? 0,
                 'subscription_status' => $customer->subscription_status ?? 'N/A',
@@ -952,6 +975,11 @@ class CustomerController extends Controller
                 'error' => $e->getMessage()
             ], 500);
         }
+    }
+
+    private function formatCredits(mixed $value): float
+    {
+        return round((float) ($value ?? 0), 2);
     }
 
     private function formatUserRole(?string $role): string

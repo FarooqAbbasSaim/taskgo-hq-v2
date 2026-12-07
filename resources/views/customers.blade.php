@@ -634,11 +634,11 @@ class CustomersManager {
                 <td>${customer.pharmacy_name || 'N/A'}</td>
                 ${this.currentView !== 'inactive' ? `<td class="credits-column">
                     <span class="d-flex align-items-center gap-1">
-                        ${customer.credits}
+                        ${this.formatCredits(customer.credits)}
                         <i class="ti ti-info-circle text-muted" 
                            data-bs-toggle="popover" 
                            data-bs-trigger="hover" 
-                           data-bs-content="OpenAI cost: <strong>$${customer.openai_cost}/request</strong><br>SMS cost: <strong>$${customer.sms_cost}/sms</strong>"
+                           data-bs-content="OpenAI cost: <strong>$${this.formatCredits(customer.openai_cost)}/request</strong><br>SMS cost: <strong>$${this.formatCredits(customer.sms_cost)}/sms</strong>"
                            data-bs-html="true"
                            tabindex="0"
                            style="cursor: pointer;">
@@ -1401,7 +1401,7 @@ class CustomersManager {
                 customer.email,
                 customer.phone || '',
                 customer.pharmacy_name || '',
-                customer.credits,
+                this.formatCredits(customer.credits),
                 customer.subscription_status === 'active' ? 'Pro' : 'Trial',
                 customer.status,
                 customer.last_login ? this.formatDateTime(customer.last_login) : '',
@@ -1434,6 +1434,14 @@ class CustomersManager {
         toastBody.textContent = message;
         const bsToast = new bootstrap.Toast(toast);
         bsToast.show();
+    }
+
+    formatCredits(value) {
+        const amount = Number(value);
+        if (!Number.isFinite(amount)) {
+            return '0.00';
+        }
+        return amount.toFixed(2);
     }
 
     formatDateTime(dateString) {
